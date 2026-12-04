@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Integra | Demonstração online</title>
+<style>
+:root{color-scheme:light;--nav:#10243a;--ink:#122b43;--muted:#506479;--gold:#ffcf66;--line:#dbe4ed;--wash:#f3f7fb;--white:#fff}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--wash);font:16px/1.5 system-ui,sans-serif}header{background:var(--nav);color:white;padding:18px 0}.wrap{width:min(1100px,calc(100% - 36px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:750}.mark{display:inline-flex;background:var(--gold);color:var(--nav);border-radius:8px;padding:5px 9px;margin-right:10px;font-weight:900}.mode{color:var(--gold);font-size:.85rem}main{padding:36px 0 58px}h1,h2,p{margin:0}h1{font-size:clamp(2.1rem,6vw,3.6rem);letter-spacing:-.055em;line-height:1.05}h2{font-size:1.22rem}.intro p{color:var(--muted);margin-top:12px}.intro{display:flex;justify-content:space-between;align-items:end;gap:22px;margin-bottom:26px}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;background:var(--nav);color:white;font-weight:700;padding:10px 15px}button.primary{background:var(--gold);color:var(--nav)}button.secondary{background:#e6edf4;color:var(--nav)}:focus-visible{outline:3px solid #3873ac;outline-offset:3px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}.card,.table-panel,dialog{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}.card span{display:block;color:var(--muted)}.card strong{display:block;font-size:2rem;margin-top:4px}.tools{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:14px}label{display:grid;gap:5px;font-size:.88rem;font-weight:700}input,select{padding:8px 10px;border:1px solid #aebecd;border-radius:8px;color:var(--ink);background:white}table{width:100%;border-collapse:collapse;text-align:left;min-width:530px}th,td{padding:12px 8px;border-bottom:1px solid var(--line)}th{font-size:.82rem;color:var(--muted)}tr:last-child td{border-bottom:0}.scroll{overflow-x:auto}.pill{white-space:nowrap;background:#fff1ca;color:#69500c;padding:4px 8px;border-radius:9px;font-size:.8rem;font-weight:700}.pill.done{background:#dcefe8;color:#205742}.notice{color:var(--muted);min-height:24px;margin-top:12px;font-size:.9rem}dialog{width:min(440px,calc(100% - 30px));color:var(--ink)}dialog::backdrop{background:#10243a99}form{display:grid;gap:14px;margin-top:14px}.actions{display:flex;gap:8px;justify-content:end;flex-wrap:wrap}@media(max-width:620px){.intro{align-items:start;flex-direction:column}.cards{gap:7px}.card{padding:10px}.card span{font-size:.78rem}.top{font-size:.92rem}.mode{font-size:.75rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><span><span class="mark" aria-hidden="true">SMS</span>SMS Integra</span><span class="mode">Demonstração online</span></div></header>
+<main class="wrap">
+<section class="intro"><div><h1>Painel de registros</h1><p>Dados fictícios. Use apenas informações de exemplo.</p></div><button class="primary" type="button" id="new-record">Novo registro de teste</button></section>
+<section class="cards" aria-label="Resumo dos registros exibidos">
+<div class="card"><span>Registros</span><strong id="total">0</strong></div>
+<div class="card"><span>Em aberto</span><strong id="pending">0</strong></div>
+<div class="card"><span>Concluídos</span><strong id="done">0</strong></div>
+</section>
+<section class="table-panel" aria-labelledby="table-title">
+<div class="tools"><h2 id="table-title">Registros de demonstração</h2><label>Regional<select id="filter"><option value="">Todas</option><option>BA</option><option>SE</option><option>ES</option></select></label></div>
+<div class="scroll"><table><thead><tr><th scope="col">Descrição</th><th scope="col">Módulo</th><th scope="col">Regional</th><th scope="col">Situação</th></tr></thead><tbody id="records"></tbody></table></div>
+<p class="notice" id="status" role="status">Novos registros de teste ficam nesta página até recarregar.</p>
+</section>
+</main>
+<dialog id="entry" aria-labelledby="entry-title">
+<h2 id="entry-title">Novo registro de teste</h2>
+<form id="record-form">
+<label>Descrição fictícia<input name="title" required maxlength="90" placeholder="Ex.: Inspeção na base de teste"></label>
+<label>Módulo<select name="module"><option>Segurança</option><option>Meio ambiente</option><option>Saúde ocupacional</option></select></label>
+<label>Regional<select name="region"><option>BA</option><option>SE</option><option>ES</option></select></label>
+<div class="actions"><button class="secondary" type="button" id="cancel">Cancelar</button><button type="submit">Adicionar teste</button></div>
+</form>
+</dialog>
+<script>
+const records = [
+  {title:'Inspeção de área operacional', module:'Segurança', region:'BA', done:false},
+  {title:'Conferência de destinação de resíduos', module:'Meio ambiente', region:'SE', done:true},
+  {title:'Conferência de controle ocupacional', module:'Saúde ocupacional', region:'ES', done:false},
+  {title:'Verificação de sinalização de área', module:'Segurança', region:'BA', done:true}
+];
+const get = id => document.getElementById(id);
+const filter = get('filter');
+const entry = get('entry');
+const form = get('record-form');
+function draw() {
+  const rows = records.filter(record => !filter.value || record.region === filter.value);
+  const completed = rows.filter(record => record.done).length;
+  get('total').textContent = rows.length;
+  get('pending').textContent = rows.length - completed;
+  get('done').textContent = completed;
+  const body = get('records');
+  body.replaceChildren();
+  for (const record of rows) {
+    const row = body.insertRow();
+    for (const value of [record.title, record.module, record.region]) row.insertCell().textContent = value;
+    const badge = document.createElement('span');
+    badge.className = record.done ? 'pill done' : 'pill';
+    badge.textContent = record.done ? 'Concluído' : 'Em aberto';
+    row.insertCell().append(badge);
+  }
+}
+filter.addEventListener('change', draw);
+get('new-record').addEventListener('click', () => entry.showModal());
+get('cancel').addEventListener('click', () => entry.close());
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(form);
+  const title = fields.get('title').trim();
+  if (!title) {
+    form.elements.namedItem('title').value = '';
+    form.reportValidity();
+    return;
+  }
+  const region = fields.get('region');
+  records.unshift({title, module:fields.get('module'), region, done:false});
+  filter.value = region;
+  form.reset();
+  entry.close();
+  draw();
+  get('status').textContent = 'Registro fictício adicionado à regional ' + region + ' nesta página.';
+});
+draw();
+</script>
+</body>
+</html>
