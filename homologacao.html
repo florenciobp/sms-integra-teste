@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>SMS Integra · Homologação no GitHub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fb;color:#18244a;font:16px/1.45 system-ui,sans-serif}header{background:#293684;color:#fff;border-bottom:4px solid #e8aa21;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1,p{margin:0}h1{font-size:1.2rem}header p{font-size:.9rem;color:#f0f4ff}button{font:inherit;font-weight:700;color:#18244a;border:0;border-radius:7px;background:#ffe09a;padding:8px 12px;cursor:pointer}button:focus-visible{outline:2px solid white;outline-offset:4px}button:disabled{opacity:.65}#estado{margin:0;padding:8px 22px;background:#fff;color:#293684;min-height:40px}iframe{display:block;width:100%;height:calc(100dvh - 118px);min-height:560px;border:0}
+</style>
+</head>
+<body>
+<header><div><h1>SMS Integra · Homologação</h1><p>Interface original com dados fictícios</p></div><button type="button" id="testar">Verificar conexão corporativa</button></header>
+<p id="estado" role="status">A verificação abre a homologação privada em outra janela. Use sua conta corporativa.</p>
+<iframe src="original.html" title="Interface original de demonstração do SMS Integra" referrerpolicy="no-referrer"></iframe>
+<script>
+const button = document.getElementById('testar');
+const status = document.getElementById('estado');
+const url = 'https://script.google.com/macros/s/AKfycbzimqHlLkmybchyJxAxhQYJR-bVOwBS7Xnpbc22IFJryKA262I1n7eW8mbL-R-FO907/exec';
+let check = null;
+
+function finish(message) {
+  if (check) clearTimeout(check.timeout);
+  check = null;
+  button.disabled = false;
+  status.textContent = message;
+}
+
+button.addEventListener('click', () => {
+  if (check) return;
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  const target = new URL(url);
+  target.search = new URLSearchParams({bridge:'sms-hml-status',nonce});
+  const popup = window.open(target, '_blank', 'popup,width=720,height=610');
+  if (!popup) {
+    finish('Permita a abertura de janelas para este site e tente novamente.');
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Aguardando a confirmação da conta corporativa.';
+  check = {nonce, popup, timeout:setTimeout(() => finish('Sem confirmação. Confira o acesso na janela do Google e tente novamente.'), 90000)};
+});
+
+window.addEventListener('message', event => {
+  if (!check || !/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(event.origin)) return;
+  const answer = event.data;
+  if (!answer || answer.tipo !== 'sms-hml-status-v1' || answer.nonce !== check.nonce || typeof answer.confirmado !== 'boolean') return;
+  if (event.source?.top !== check.popup) return;
+  finish(answer.confirmado
+    ? 'Conexão confirmada. A homologação corporativa leu o registro fictício de controle.'
+    : 'A homologação respondeu, mas o registro de controle ainda não foi localizado.');
+});
+</script>
+</body></html>
